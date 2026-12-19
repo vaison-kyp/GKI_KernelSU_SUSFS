@@ -8,6 +8,9 @@ inputs:
   version:
     description: 'Kernel config version (e.g., android15-6.6)'
     required: true
+  root_flavor:
+    description: 'Apply the Pershoot fixes for KernelSU-Next only'
+    required: true
 
 runs:
   using: "composite"
@@ -46,5 +49,10 @@ runs:
         echo "SUSFS_COMMIT=$SUSFS_COMMIT" >> "$GITHUB_ENV"
         echo "Using SUSFS commit: $SUSFS_COMMIT"
 
-        patch -p1 < "${{ github.workspace }}/kernel_patches/pershoot/susfs4ksu/0001-pershoot-Allow-core-to-be-built-with-no-features.patch"
-        patch -p1 < "${{ github.workspace }}/kernel_patches/pershoot/susfs4ksu/0002-pershoot-Implement-SuSFS-and-Toolkit-coexistence.patch"
+        # These fixes are no longer distributed in WildKernels/kernel_patches.
+        if [ "${{ inputs.root_flavor }}" = "next" ]; then
+          core_fix=6387756d64b3ab9ececefc4523627a9ee05a7519
+          toolkit_fix=161c058fed5544a6573d87124f346dadd5c4962d
+          retry git fetch --no-tags https://gitlab.com/pershoot/susfs4ksu.git "$core_fix" "$toolkit_fix"
+          git cherry-pick --no-commit "$core_fix" "$toolkit_fix"
+        fi
